@@ -1,0 +1,557 @@
+﻿@page "/billing"
+@using HOSP_OSS_WASM.DTO
+@using System.Timers
+@using HOSP_OSS_WASM.Services
+@inject IQueService _qservice
+@using Microsoft.AspNetCore.SignalR.Client
+@using HOSP_OSS_WASM.Http
+@using HOSP_OSS_WASM.Constants
+@inject SignalRHttpClient _signalrclient
+
+
+<MudGrid Class="mt-2" Spacing="1" Justify="Justify.Center">
+    <MudItem sm="6" md="12" lg="12" xs="12">
+        <MudGrid Spacing="1">
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket O</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TO.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TO.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_O)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TO.transtype - @TO.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TO.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TO.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket OS</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TOS.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TOS.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_OS)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TOS.transtype - @TOS.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TOS.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TOS.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudItem>
+    <MudItem sm="6" md="12" lg="12" xs="12">
+        <MudGrid Spacing="1">
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket DC</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TD.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TD.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_DC)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TD.transtype - @TD.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TD.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TD.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket DCS</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TDS.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TDS.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_DCS)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TDS.transtype - @TDS.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TDS.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TDS.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudItem>
+    <MudItem sm="6" md="12" lg="12" xs="12">
+        <MudGrid Spacing="1">
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket Q</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TQ.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TQ.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_Q)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TQ.transtype - @TQ.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TQ.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TQ.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+            <MudItem sm="6" md="6" lg="6" xs="12">
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="0">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>Ticket QS</strong></MudText>
+                            <MudStack Justify="Justify.Center" Row="true" Spacing="0">
+                                <MudText Class="mt-2" Typo="Typo.h5">@TQS.totalPending.ToString()</MudText>
+                                <MudText Typo="Typo.subtitle1" Class="ml-1 mt-3" Color="Color.Secondary">/@TQS.totalCount.ToString()</MudText>
+                                <MudButton Disabled="@_processing" OnClick="() => OnClickCall(ConstantValue.ABBR_QS)" Class="ml-3" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Campaign" IconColor="Color.Error">
+                                    @if (_processing)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Call</MudText>
+                                    }
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Next in Line : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body1"><strong>@TQS.transtype - @TQS.printque.ToString()</strong></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">Waiting Time : </MudText>
+                            <MudText Align="Align.Center" Typo="Typo.body2"><b>@TQS.waitingtime</b></MudText>
+                        </MudStack>
+                        <MudStack Justify="Justify.Center" Spacing="0" Row="true">
+                            <MudText Align="Align.Center" Typo="Typo.body2">@TQS.dateprinted</MudText>
+                        </MudStack>
+                    </MudStack>
+
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudItem>
+</MudGrid>
+
+@code
+{
+    private bool _processing = false;
+
+    private HubConnection hubConnection;
+    public List<TicketDTO> listO = new List<TicketDTO>();
+    public List<TicketDTO> listOS = new List<TicketDTO>();
+    public List<TicketDTO> listD = new List<TicketDTO>();
+    public List<TicketDTO> listDS = new List<TicketDTO>();
+    public List<TicketDTO> listQ = new List<TicketDTO>();
+    public List<TicketDTO> listQS = new List<TicketDTO>();
+    Timer timer = new Timer(1000);
+
+    QTicketsDTO TO = new QTicketsDTO();
+    QTicketsDTO TOS = new QTicketsDTO();
+    QTicketsDTO TD = new QTicketsDTO();
+    QTicketsDTO TDS = new QTicketsDTO();
+    QTicketsDTO TQ = new QTicketsDTO();
+    QTicketsDTO TQS = new QTicketsDTO();
+
+    string location = "OSS";
+
+    private string signalRstatus = "Disconnected";
+
+    private string Department = "OSS";
+
+    private string user_created = "DALER";
+    private string counter_name = "Counter 8";
+
+    protected override async void OnInitialized()
+    {
+        await LoadInitialData();
+        StartTimer();
+    }
+
+    public async Task LoadInitialData()
+    {
+        try
+        {
+            await connectSignalR();
+            var resp = await _qservice.GetQueDetails(location);
+
+            if (resp != null)
+            {
+                listO = resp.FindAll(x => x.trans_type == "O").OrderBy(x => x.date_created).ToList();
+                listOS = resp.FindAll(x => x.trans_type == "OS").OrderBy(x => x.date_created).ToList();
+                listD = resp.FindAll(x => x.trans_type == "DC").OrderBy(x => x.date_created).ToList();
+                listDS = resp.FindAll(x => x.trans_type == "DCS").OrderBy(x => x.date_created).ToList();
+                listQ = resp.FindAll(x => x.trans_type == "Q").OrderBy(x => x.date_created).ToList();
+                listQS = resp.FindAll(x => x.trans_type == "QS").OrderBy(x => x.date_created).ToList();
+
+                TO = GetTicketsDTO(listO);
+                TOS = GetTicketsDTO(listOS);
+                TD = GetTicketsDTO(listD);
+                TDS = GetTicketsDTO(listDS);
+                TQ = GetTicketsDTO(listQ);
+                TQS = GetTicketsDTO(listQS);
+
+
+
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    public QTicketsDTO GetTicketsDTO(List<TicketDTO> listticket)
+    {
+        try
+        {
+            var resp = listticket.Where(x => x.called_user == null).OrderBy(x => x.date_created).FirstOrDefault();
+
+            if (resp == null)
+            {
+                QTicketsDTO qticketsdto = new QTicketsDTO();
+                qticketsdto.sub_det_id = 0;
+                qticketsdto.totalPending = 0;
+                qticketsdto.totalCount = listticket.Count();
+                qticketsdto.transtype = "";
+                qticketsdto.printque = 0;
+                qticketsdto.dateprinted = "-";
+                qticketsdto.status = "";
+
+                return qticketsdto;
+            }
+            else
+            {
+                QTicketsDTO qticketsdto = new QTicketsDTO();
+                qticketsdto.sub_det_id = resp.sub_det_id.Value;
+                qticketsdto.totalPending = listticket.Where(x => x.called_user == null).Count();
+                qticketsdto.totalCount = listticket.Count();
+                qticketsdto.transtype = resp.trans_type;
+                qticketsdto.printque = resp.printque_num;
+                qticketsdto.dateprinted = resp.date_created.ToString();
+                qticketsdto.status = resp.status;
+
+                return qticketsdto;
+            }
+
+        }
+        catch (Exception ex)
+        {
+            return null;
+        }
+    }
+
+    private async void OnTimedEvent(Object source, ElapsedEventArgs e)
+    {
+        try
+        {
+            DateTime currenttime = e.SignalTime;
+            if (TO.sub_det_id != 0)
+            {
+                TO.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TO.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TO.waitingtime = "";
+            }
+
+            if (TOS.sub_det_id != 0)
+            {
+                TOS.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TOS.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TOS.waitingtime = "";
+            }
+
+            if (TD.sub_det_id != 0)
+            {
+                TD.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TD.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TD.waitingtime = "";
+            }
+
+            if (TDS.sub_det_id != 0)
+            {
+                TDS.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TDS.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TDS.waitingtime = "";
+            }
+
+            if (TQ.sub_det_id != 0)
+            {
+                TQ.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TQ.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TQ.waitingtime = "";
+            }
+
+            if (TQS.sub_det_id != 0)
+            {
+                TQS.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(TQS.dateprinted)).ToString(@"hh\:mm\:ss")}";
+            }
+            else
+            {
+                TQS.waitingtime = "";
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    void StartTimer()
+    {
+        //startTime = startTime;
+        timer = new Timer(700);
+        timer.Elapsed += OnTimedEvent;
+        timer.AutoReset = true;
+        timer.Enabled = true;
+    }
+
+    public async Task connectSignalR()
+    {
+        try
+        {
+            hubConnection = new HubConnectionBuilder().WithUrl(_signalrclient.BaseAddress).WithAutomaticReconnect().Build();
+
+            hubConnection.On<string>("ReceiveQTicketPerDept", (transtype) =>
+            {
+                CallUpdatesQueListALL(transtype);
+            });
+
+            await hubConnection.StartAsync();
+            await hubConnection.InvokeAsync("AddToQueGroup", Department);
+            if (hubConnection.State == HubConnectionState.Connected)
+            {
+                Console.WriteLine("Connected : " + Department);
+                signalRstatus = "Connected";
+            }
+            else
+            {
+                Console.WriteLine("Disconnected");
+                signalRstatus = "Disconnected";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Disconnected : " + ex.ToString());
+            signalRstatus = "Disconnected";
+        }
+    }
+
+    private void CallUpdatesQueListALL(string transtype)
+    {
+        Task.Run(async () =>
+        {
+            await LoadUpdatesRequestHeaderALL(transtype);
+        });
+    }
+
+    protected async Task LoadUpdatesRequestHeaderALL(string transtype)
+    {
+        try
+        {
+            var listtemp = await _qservice.GetQueDetailsPerDepartment(transtype);
+            if (listtemp != null)
+            {
+                var firstlist = listtemp.FirstOrDefault().trans_type;
+                if (firstlist == "O")
+                {
+                    //listDS = new List<TicketDTO>();
+                    listO = listtemp;
+                    TO = GetTicketsDTO(listO);
+                }
+                else if (firstlist == "OS")
+                {
+                    listOS = listtemp;
+                    TOS = GetTicketsDTO(listOS);
+                }
+                else if (firstlist == "DC")
+                {
+                    listD = listtemp;
+                    TD = GetTicketsDTO(listD);
+                }
+                else if (firstlist == "DCS")
+                {
+                    listDS = listtemp;
+                    TDS = GetTicketsDTO(listDS);
+                }
+                else if (firstlist == "Q")
+                {
+                    listQ = listtemp;
+                    TQ = GetTicketsDTO(listQ);
+                }
+                else if (firstlist == "QS")
+                {
+                    listQS = listtemp;
+                    TQS = GetTicketsDTO(listQS);
+                }
+                
+
+                StateHasChanged();
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    protected async Task OnClickCall(string transtype)
+    {
+        try
+        {
+            _processing = true;
+
+            TicketDTO ticket = new TicketDTO();
+            ticket.account_no = null;
+            ticket.sub_id = 0;
+            ticket.qmain_user_created = user_created;
+            ticket.qmain_date_created = DateTime.Now;
+            ticket.oss_id = 0;
+            ticket.trans_type = transtype;
+            ticket.printque_num = 0;
+            ticket.qsub_user_created = user_created;
+            ticket.qsub_date_created = DateTime.Now;
+            ticket.department = transtype;
+            ticket.location = location;
+            ticket.schedule_date = DateTime.Now;
+            ticket.user_created = user_created;
+            ticket.date_created = DateTime.Now;
+            ticket.called_user = user_created;
+            ticket.called_datetime = DateTime.Now;
+            ticket.counter = counter_name;
+
+            var resp = await _qservice.UpdateQueDetails(ticket);
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+        finally
+        {
+            _processing = false;
+            StateHasChanged();
+        }
+    }
+}

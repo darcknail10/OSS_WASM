@@ -1,0 +1,593 @@
+﻿@using HOSP_OSS_WASM.Constants
+@using HOSP_OSS_WASM.DTO
+@using HOSP_OSS_WASM.Services
+@inject IDialogService DialogService
+@inject IQueService _qservice
+
+<style>
+    .mud-table-cell-custom-group {
+        font-weight: 500;
+    }
+
+    .mud-table-cell-custom-group-footer {
+        padding-bottom: 50px;
+        text-align: right;
+    }
+</style>
+
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid Class="mt-2" Justify="Justify.Center">
+            <MudItem xs="12" sm="6" md="6">
+                <MudPaper Elevation="25">
+                    <div class="d-flex justify-center">
+                        <MudTextField @bind-Value="txtQRID" Label="QR CODE ID" Variant="Variant.Outlined" />
+                        <MudButton OnClick="OnClickSearchFinal" Class="ml-1" Variant="Variant.Filled" Style=@ConstantValue.Primary_1_bg_and_forecolor Size="Size.Medium">SEARCH</MudButton>
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            @if (ShowSkeleton == true)
+            {
+                <MudItem xs="12" sm="12" md="12">
+                    <MudGrid Justify="Justify.Center" Spacing="0">
+                        <MudItem xs="12" sm="12" md="12" Style="justify-content: center; display: flex; ">
+                            <MudSkeleton Width="40%" Height="26px" />
+                        </MudItem>
+                        <MudItem xs="12" sm="12" md="12" Style="justify-content: center; display: flex; ">
+                            <MudSkeleton Width="40%" Height="26px" />
+                        </MudItem>
+                        <MudItem xs="12" sm="12" md="12" Style="justify-content: center; display: flex; ">
+                            <MudSkeleton Width="40%" Height="26px" />
+                        </MudItem>
+                        <MudItem xs="12" sm="12" md="12" Style="justify-content: center; display: flex; ">
+                            <MudSkeleton Width="40%" Height="26px" />
+                        </MudItem>
+                        <MudItem Class="mt-2" xs="12" sm="12" md="12" Style="justify-content: center; display: flex; ">
+                            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="80%" Height="200px" />
+                        </MudItem>
+                        <br />
+                        <br />
+                        <br />
+                    </MudGrid>
+
+                </MudItem>
+            }
+            else
+            {
+                if(chkdto == null || chkdto.oss_id == 0)
+                {
+                    <MudItem sm="12" md="12" lg="12" xs="12" Style="justify-content: center; display: flex; ">
+                        <img src="images/nodata.png" alt="nodata" class="p-0 img-fluid" style="width: 40%;" />
+                    </MudItem>
+                }
+                else
+                {
+
+                    <MudItem xs="12" sm="12" md="12">
+                        <MudStack Justify="Justify.Center" Spacing="0">
+                            <MudText Typo="Typo.body1" Align="Align.Center">@chkdto.fullname</MudText>
+                            <MudText Typo="Typo.h3" Align="Align.Center"><strong>@chkdto.transtype-@chkdto.printque_num.ToString()</strong></MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    @if(chkdto.listcheckinexams != null)
+                    {
+                        <MudItem xs="12" sm="12" md="12">
+                            <MudTable Items="@chkdto.listcheckinexams" Hover="true" Breakpoint="Breakpoint.Sm" Dense="true" Virtualize="true" GroupBy="@_groupDefinition" GroupHeaderStyle="background-color:var(--mud-palette-background-gray)" GroupFooterClass="mb-4">
+                                <ColGroup>
+                                    @if (_multiSelect)
+                                    {
+                                        <col style="width: 60px;" />
+                                    }
+                                    @if (_groupDefinition.Expandable)
+                                    {
+                                        <col style="width: 60px;" />
+                                    }
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                    <col />
+                                </ColGroup>
+                                <HeaderContent>
+                                    <MudTh></MudTh>
+                                    <MudTh Style="font-size: 13px; !important">Exam Name</MudTh>
+                                    <MudTh Style="font-size: 13px; !important">Que Dept</MudTh>
+                                    <MudTh Style="font-size: 13px; !important">Walk-in?</MudTh>
+                                    <MudTh Style="font-size: 13px; !important">Status</MudTh>
+                                    <MudTh></MudTh>
+                                    <MudTh Style="font-size: 13px; !important">Queue Schedule Date</MudTh>
+                                </HeaderContent>
+                                <GroupHeaderTemplate>
+                                    <MudTh Style="font-size: 16px; !important; margin-top:2px; !important" Class="mud-table-cell-custom-group">
+                                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Edit" Color="Color.Warning">Edit</MudButton>
+                                    </MudTh>
+                                    <MudTh Style="font-size: 16px; !important; margin-top:2px; !important" Class="mud-table-cell-custom-group" colspan="5">
+                                        <strong>@($"{context.GroupName}: {context.Key}")</strong>
+                                    </MudTh>
+                                </GroupHeaderTemplate>
+                                <RowTemplate>
+                                    @if (context.que_stat == "Y")
+                                    {
+                                        <MudTd>
+                                            <MudCheckBox Disabled="true" @bind-Value="@context.isSelectedexam"></MudCheckBox>
+                                        </MudTd>
+                                    }
+                                    else if (context.que_stat == "Q")
+                                    {
+                                        <MudTd>
+                                            <MudCheckBox Disabled="true" @bind-Value="@context.isSelectedexam"></MudCheckBox>
+                                        </MudTd>
+                                    }
+                                    else
+                                    {
+                                        <MudTd>
+                                            <MudCheckBox @bind-Value="@context.isSelectedexam"></MudCheckBox>
+                                        </MudTd>
+                                    }
+                                    <MudTd Style="font-size: 10px; !important" DataLabel="Exam Name">@context.product_name</MudTd>
+                                    <MudTd Style="font-size: 10px; !important" DataLabel="Que Dept">@context.QueDept</MudTd>
+                                    <MudTd Style="font-size: 10px; !important" DataLabel="Walk-in?">@context.iswalkin</MudTd>
+                                    @if (context.que_stat == "Y")
+                                    {
+                                        <MudTd Style="font-size: 13px; !important" DataLabel="Status">
+                                            <MudText Typo="Typo.body2" Color="Color.Dark"><strong>Done</strong></MudText>
+                                        </MudTd>
+                                    }
+                                    else if (context.que_stat == "Q")
+                                    {
+                                        <MudTd Style="font-size: 13px; !important" DataLabel="Status">
+                                            <MudText Typo="Typo.body2" Color="Color.Dark"><strong>On Queue</strong></MudText>
+                                        </MudTd>
+                                    }
+                                    else
+                                    {
+                                        <MudTd Style="font-size: 13px; !important" DataLabel="Status">
+                                            <MudText Typo="Typo.body2" Color="Color.Secondary">---</MudText>
+                                        </MudTd>
+                                    }
+                                    @if(context.QueDept == "MRI")
+                                    {
+                                        <MudButton OnClick="@(() => OnClickCheckInScheduleExam(context))" Class="mt-1" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.CalendarMonth" Style="@ConstantValue.Primary_1_bg_and_forecolor">Find Schedule</MudButton>
+                                    }
+                                    else
+                                    {
+                                        <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel=""><strong>---</strong></MudTd>
+                                    }
+
+                                    @if (context.queue_datetime == null)
+                                    {
+                                        <MudTd Style="font-size: 10px; !important" DataLabel="Queue Schedule Date"></MudTd>
+                                    }
+                                    else
+                                    {
+                                        <MudTd Style="font-size: 10px; !important" DataLabel="Queue Schedule Date">@context.queue_datetime.ToString()</MudTd>
+                                    }
+                                    
+
+                                </RowTemplate>
+                            </MudTable>                           
+
+                        </MudItem>
+
+                        <MudItem xs="12" sm="12" md="12">
+                            <MudCardActions Class="d-flex justify-center">
+                                <MudButton OnClick="OnClickSubmitQue" Disabled="@ShowLoadingScreen" FullWidth="true" ButtonType="ButtonType.Submit" Variant="Variant.Filled" Size="Size.Large" DisableElevation Style="background-color: #275228; color: white; height: 62px;">
+                                    @if (ShowLoadingScreen)
+                                    {
+                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" Style="color: #fff;" />
+                                        <MudText Class="ms-2">Processing</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText Style="color: #fff;">Submit</MudText>
+                                    }
+                                </MudButton>
+                            </MudCardActions>
+                        </MudItem>
+                    }
+
+                }
+            }
+
+
+        </MudGrid>
+    </DialogContent>
+</MudDialog>
+
+@code {
+
+    [Parameter] public string param1 { get; set; }
+    private string txtQRID = "";
+
+    private bool ShowSkeleton = false;
+
+    [Inject] ISnackbar Snackbarz { get; set; }
+
+    //List<ProductsDTO> listproduct = new List<ProductsDTO>();
+
+    CheckinDTO chkdto = new CheckinDTO();
+
+    List<CheckinExamsDTO> listchkexam = new List<CheckinExamsDTO>();
+
+
+    private bool _loading;
+
+    private HashSet<ProductsDTO> selectedItems = new HashSet<ProductsDTO>();
+
+    private int CurrentPage = 1;
+    private int PageSize = 6;
+
+    private bool _multiSelect = true;
+
+    private bool ShowLoadingScreen = false;
+
+    private string user_created = "Admin";
+
+    //private IMudDialogInstance MudDialog { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    private TableGroupDefinition<CheckinExamsDTO> _groupDefinition = new()
+    {
+        GroupName = "Group",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.QueDept
+    };
+
+
+
+    public async Task OnClickSearchFinal()
+    {
+        try
+        {
+            ShowSkeleton = true;
+            StateHasChanged();
+            //await Task.Delay(5000);
+            //listexam = new List<DTOExam>();
+            //selectedItems = new HashSet<DTOExam>();
+            ////dtoqlab = new DTOQuePendingLAB();
+            //dtomaininfofinal = new DTOMainInfo();
+
+            if (txtQRID == "" || txtQRID == null)
+            {
+                Snackbarz.Add("Please input QR Code or Account Number", Severity.Warning);
+            }
+            else
+            {
+                chkdto = new CheckinDTO();
+                var resp = await _qservice.getCheckinDetails(txtQRID);
+                if(resp == null)
+                {
+                    Snackbarz.Add("No records found for " + txtQRID, Severity.Warning);
+                    chkdto = new CheckinDTO();
+                }
+                else
+                {
+                    chkdto = resp;
+
+                    if(chkdto.listcheckinexams != null)
+                    {
+                        if(chkdto.listcheckinexams.Count() > 0)
+                        {
+                            chkdto.listcheckinexams.ForEach(x =>
+                            {
+                                if (x.que_stat == "Y" || x.que_stat == "Q" || x.que_stat == "1" || x.que_stat == "2" || x.que_stat == "3" || x.que_stat == "4")
+                                {
+                                    x.isSelectedexam = false;
+                                }
+                            });
+
+                            StateHasChanged();
+                        }
+                    }
+                }
+
+
+                // listproduct = new List<ProductsDTO>();
+
+                // ProductsDTO productsDTO = new ProductsDTO();
+                // productsDTO.oss_id = txtQRID;
+                // productsDTO.isSelectedexam = false;
+                // productsDTO.account_no = txtQRID;
+
+                // var resp = await _qservice.getChargesInHIS(productsDTO.oss_id, productsDTO.account_no);
+                // if(resp == null)
+                // {
+                //     Snackbarz.Add("No records found for " + txtQRID, Severity.Warning);
+                //     listproduct = new List<ProductsDTO>();
+                // }
+                // else
+                // {
+                //     listproduct = resp;
+                //     //listproductlab = listproduct.FindAll(x => x.QueDept == ConstantValue.GRP_LAB).OrderBy(x => x.product_name).ToList();
+
+                //     listproduct.ForEach(x =>
+                //     {
+                //         if (x.que_stat == "Y")
+                //         {
+                //             x.isSelectedexam = false;
+                //         }
+                //     });
+
+                //     StateHasChanged();
+                // }
+
+                StateHasChanged();
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+            Snackbarz.Add("Error : " + ex.ToString(), Severity.Error);
+        }
+        finally
+        {
+            ShowSkeleton = false;
+            StateHasChanged();
+        }
+    }
+
+    public async Task OnClickSubmitQue()
+    {
+        try
+        {
+            //MudDialog.Close(DialogResult.Ok(true));
+
+            ShowLoadingScreen = true;
+            StateHasChanged();
+
+            List<CheckinDTO> listcheckindto = new List<CheckinDTO>();
+
+            if (chkdto.listcheckinexams == null || chkdto.listcheckinexams.Count() == 0)
+            {
+                Snackbarz.Add("Please select exam to be checkin!", Severity.Warning);
+            }
+            else
+            {
+                var groupQueDept = chkdto.listcheckinexams.Where(x => x.QueDept != null && x.isSelectedexam == true).GroupBy(x => x.QueDept);
+                List<CheckinDTO> listchkdto = new List<CheckinDTO>();
+                //CheckinDTO perchkdto = new CheckinDTO();
+                //int countme = 0;
+                foreach(var groupq in groupQueDept)
+                {
+                    if(groupq.Key == "LAB")
+                    {
+                        //countme++;
+                        //Console.WriteLine(groupq.Key + " -- " + countme);
+                        CheckinDTO perchkdto = new CheckinDTO();
+                        perchkdto.sub_det_id = 0;
+                        perchkdto.sub_id = chkdto.sub_id;
+                        perchkdto.oss_id = chkdto.oss_id;
+                        perchkdto.req_stat = chkdto.req_stat;
+                        perchkdto.isSMS = chkdto.isSMS;
+                        perchkdto.fullname = chkdto.fullname;
+                        perchkdto.transtype = chkdto.transtype;
+                        perchkdto.printque_num = chkdto.printque_num;
+
+                        perchkdto.user_created = user_created;
+                        perchkdto.date_created = DateTime.Now;
+
+                        perchkdto.called_user = chkdto.called_user;
+                        perchkdto.called_datetime = chkdto.called_datetime;
+                        perchkdto.served_user = chkdto.served_user;
+                        perchkdto.served_date = chkdto.served_date;
+                        perchkdto.done_user = chkdto.done_user;
+                        perchkdto.done_date = chkdto.done_date;
+                        perchkdto.cancelled_user = chkdto.cancelled_user;
+                        perchkdto.cancelled_date = chkdto.cancelled_date;
+
+                        perchkdto.location = ConstantValue.LOC_LAB;
+                        perchkdto.QueDept = groupq.Key;
+
+                        perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                        //int countz = 0;
+
+                        foreach (var perg in groupq)
+                        {
+                            //countz++;
+                            Console.WriteLine(perg.product_name);
+                            if (perg.checkid == 0)
+                            {
+                                perg.user_created = user_created;
+                                perg.date_created = DateTime.Now;
+                            }
+
+                            perchkdto.listcheckinexams.Add(perg);
+                        }
+                        Console.WriteLine("===============================\n\n\n");
+                        listchkdto.Add(perchkdto);
+                    }
+                    else
+                    {
+
+                        foreach (var perg in groupq)
+                        {
+                            CheckinDTO perchkdto = new CheckinDTO();
+                            perchkdto.sub_det_id = 0;
+                            perchkdto.sub_id = chkdto.sub_id;
+                            perchkdto.oss_id = chkdto.oss_id;
+                            perchkdto.req_stat = chkdto.req_stat;
+                            perchkdto.isSMS = chkdto.isSMS;
+                            perchkdto.fullname = chkdto.fullname;
+                            perchkdto.transtype = chkdto.transtype;
+                            perchkdto.printque_num = chkdto.printque_num;
+
+                            perchkdto.user_created = user_created;
+                            perchkdto.date_created = DateTime.Now;
+
+                            perchkdto.called_user = chkdto.called_user;
+                            perchkdto.called_datetime = chkdto.called_datetime;
+                            perchkdto.served_user = chkdto.served_user;
+                            perchkdto.served_date = chkdto.served_date;
+                            perchkdto.done_user = chkdto.done_user;
+                            perchkdto.done_date = chkdto.done_date;
+                            perchkdto.cancelled_user = chkdto.cancelled_user;
+                            perchkdto.cancelled_date = chkdto.cancelled_date;
+
+                            //perchkdto.location = ConstantValue.LOC_LAB;
+                            //perchkdto.QueDept = groupq.Key;
+
+                            if(groupq.Key == "XRAY")
+                            {
+                                perchkdto.location = ConstantValue.LOC_RAD;
+                                perchkdto.QueDept = groupq.Key;
+
+                            }
+
+
+                            perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                            CheckinExamsDTO tempperg = new CheckinExamsDTO();
+
+
+                            //countz++;
+                            Console.WriteLine(perg.product_name);
+                            if (perg.checkid == 0)
+                            {
+                                perg.user_created = user_created;
+                                perg.date_created = DateTime.Now;
+                            }
+
+                            tempperg = perg;
+
+                            perchkdto.listcheckinexams.Add(tempperg);
+                            Console.WriteLine("===============================\n\n\n");
+                            listchkdto.Add(perchkdto);
+                        }
+                    }
+
+
+
+                    // if(groupq.Key == "LAB")
+                    // {
+                    //     perchkdto.location = ConstantValue.LOC_LAB;
+                    //     perchkdto.QueDept = groupq.Key;
+
+                    //     //perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                    //     //perchkdto.listcheckinexams = chkdto.listcheckinexams.FindAll(x => x.QueDept == groupq.Key);
+                    // }
+                    // else if(groupq.Key == "XRAY")
+                    // {
+                    //     perchkdto.location = ConstantValue.LOC_RAD;
+                    //     perchkdto.QueDept = groupq.Key;
+
+                    //     //perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                    //     //perchkdto.listcheckinexams = chkdto.listcheckinexams.FindAll(x => x.QueDept == groupq.Key);
+                    // }
+
+                    // perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                    // int countz = 0;
+
+                    // if(groupq.Key == "LAB")
+                    // {
+                    //     foreach (var perg in groupq)
+                    //     {
+                    //         countz++;
+                    //         Console.WriteLine(perg.product_name);
+                    //         if (perg.checkid == 0)
+                    //         {
+                    //             perg.user_created = user_created;
+                    //             perg.date_created = DateTime.Now;
+                    //         }
+
+                    //         perchkdto.listcheckinexams.Add(perg);
+                    //     }
+                    //     Console.WriteLine("===============================\n\n\n");
+                    //     listchkdto.Add(perchkdto);
+                    // }
+                    // else
+                    // {
+                    //     foreach (var perg in groupq)
+                    //     {
+                    //         perchkdto.listcheckinexams = new List<CheckinExamsDTO>();
+                    //         CheckinExamsDTO tempperg = new CheckinExamsDTO();
+
+
+                    //         countz++;
+                    //         Console.WriteLine(perg.product_name);
+                    //         if (perg.checkid == 0)
+                    //         {
+                    //             perg.user_created = user_created;
+                    //             perg.date_created = DateTime.Now;
+                    //         }
+
+                    //         tempperg = perg;
+
+                    //         perchkdto.listcheckinexams.Add(tempperg);
+                    //         Console.WriteLine("===============================\n\n\n");
+                    //         listchkdto.Add(perchkdto);
+                    //     }
+                        
+                    // }
+
+
+                }
+
+                if (listchkdto.Count > 0)
+                {
+                    CheckinListDTO chklistdto = new CheckinListDTO();
+                    chklistdto.listcheckindto = listchkdto;
+                    var resp = await _qservice.QCheckinExams(chklistdto);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbarz.Add("Please select exam to be checkin!", Severity.Warning);
+                }
+
+                // if(chkdto.listcheckinexams.FindAll(x => x.isSelectedexam == true).Count() > 0)
+                // {
+                //     var resp = await _qservice.QCheckinExams(chkdto);
+                // }
+                // else
+                // {
+                //     Snackbarz.Add("Please select exam to be checkin!", Severity.Warning);
+                // }
+            }
+
+            // if(listproduct.FindAll(x => x.isSelectedexam == true).Count() > 0)
+            // {
+            //     CheckinDTO chkdto = new CheckinDTO();
+            //     //chkdto.sub_det_id = long.Parse(listproduct.First().sub_det_id);
+
+            // }
+            // else
+            // {
+            //     Snackbarz.Add("Please select exam to be checkin!", Severity.Warning);
+            // }
+
+
+        }
+        catch(Exception ex)
+        {
+
+        }
+        finally
+        {
+            ShowLoadingScreen = false;
+            StateHasChanged();
+        }
+    }
+
+    public async Task OnClickCheckInScheduleExam(CheckinExamsDTO chkexamdto)
+    {
+        try
+        {
+
+            var parameters = new DialogParameters { ["Department"] = chkexamdto.QueDept, ["chkdto"] = chkdto, ["chkdtoexamsdto"] = chkexamdto };
+            var options = new DialogOptions { MaxWidth = MaxWidth.ExtraExtraLarge, FullWidth = true, BackgroundClass = "my-custom-class" };
+            var dialogassignment = DialogService.Show<DialogTimeslotList>("Check-In Schedule", parameters, options);
+            var results = await dialogassignment.Result;
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+}

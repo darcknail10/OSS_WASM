@@ -1,0 +1,428 @@
+﻿@using HOSP_OSS_WASM.DTO
+@using System.Timers
+@using HOSP_OSS_WASM.Services
+@inject IQueService _qservice
+@using Microsoft.AspNetCore.SignalR.Client
+@using HOSP_OSS_WASM.Http
+@using HOSP_OSS_WASM.Constants
+@inject SignalRHttpClient _signalrclient
+@inject IDialogService DialogService
+@using HOSP_OSS_WASM.Pages.Dialogs
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="1" Justify="Justify.Center">
+            <MudItem sm="12" md="12" lg="12" xs="12">
+                <MudPaper Style="height: 100%" Elevation="25" Class="pa-4">
+                    <MudStack Spacing="1">
+
+                        @if (Department == "MRI")
+                        {
+                            <MudText Typo="Typo.h5" Align="Align.Center"><b>Radiology : MRI</b></MudText>
+                        }
+
+
+                        <MudText Typo="Typo.h2" Align="Align.Center"><b>---</b></MudText>
+                    </MudStack>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudDatePicker T="Datetime?" Date="@dtschedule" DateChanged="OnDateScheduleChangeFinal" Required="true" RequiredError="Schedule Date is required!" PickerVariant="PickerVariant.Dialog" HelperText="MM/dd/yyyy" Label="Schedule Date" DateFormat="MM/dd/yyyy" Variant="Variant.Outlined" Placeholder="MM/dd/yyyy" />
+            </MudItem>
+        </MudGrid>
+
+        <MudTable Items="listtslotscheddto" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+            <ColGroup>
+                @*         <col />
+        <col />
+        <col />
+        <col /> *@
+            </ColGroup>
+            <HeaderContent>
+                <MudTh></MudTh>
+                <MudTh Style="font-size: 13px; !important">Schedule Date</MudTh>
+                <MudTh Style="font-size: 13px; !important">FullName</MudTh>
+                <MudTh Style="font-size: 13px; !important">Ticket Number</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    @if(context.oss_id == 0 || context.oss_id == null)
+                    {
+                        <MudButton OnClick="@(() => OnClickGetTimeslot(context))" Disabled="@_processing" StartIcon="@Icons.Material.Filled.Edit" Variant="Variant.Filled" Style=@ConstantValue.Primary_1_bg_and_forecolor>
+                            @if (_processing)
+                            {
+                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                <MudText Class="ms-2">Processing</MudText>
+                            }
+                            else
+                            {
+                                <MudText>Get Slot</MudText>
+                            }
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Fullname"><strong>Occupied</strong></MudTd>
+                    }
+
+                </MudTd>
+                <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Schedule Date"><strong>@context.dt_start.ToString("MM/dd/yyyy hh:mm tt") - @context.dt_end.ToString("MM/dd/yyyy hh:mm tt")</strong></MudTd>
+                @if (context.oss_id == 0 || context.oss_id == null)
+                {
+                    <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Fullname"><strong>---</strong></MudTd>
+                    <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Ticket #"><strong>---</strong></MudTd>
+                    <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel=""><strong>---</strong></MudTd>
+                }
+                else
+                {
+                    <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Fullname"><strong>@context.fullname</strong></MudTd>
+                    <MudTd Style="@context.css_style" Class="mud-table-cell-custom-group" DataLabel="Ticket #"><strong>@context.transtype-@context.printque_num.ToString()</strong></MudTd>
+                    <MudTd>
+                        @if (context.que_stat != "4")
+                        {
+                            <MudButton FullWidth="true" Disabled="@_processing" StartIcon="@Icons.Material.Filled.SpeakerPhone" Variant="Variant.Filled" Style=@context.css_style>
+                                @if (_processing)
+                                {
+                                    <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                    <MudText Class="ms-2">Processing</MudText>
+                                }
+                                else
+                                {
+                                    <MudText><b>@context.stat_fulldesc</b></MudText>
+                                }
+                            </MudButton>
+                        }
+                    </MudTd>
+                }
+
+            </RowTemplate>
+        </MudTable>
+    </DialogContent>
+</MudDialog>
+
+
+
+@code
+{
+    [Parameter]
+    public string Department { get; set; }
+    [Parameter]
+    public CheckinDTO chkdto { get; set; }
+    [Parameter]
+    public CheckinExamsDTO chkdtoexamsdto { get; set; }
+
+    private bool _processing = false;
+
+    private HubConnection hubConnection;
+
+    Timer timer = new Timer(1000);
+
+
+    string location = "LAB";
+
+    private string signalRstatus = "Disconnected";
+
+    private string user_created = "DALER";
+    private string counter_name = "Counter 8";
+
+    DateTime? dtschedule = new DateTime();
+
+    List<TimeslotsSchedDTO> listtslotscheddto = new List<TimeslotsSchedDTO>();
+
+    [Inject] ISnackbar Snackbarz { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        dtschedule = DateTime.Now;
+        await LoadInitialData();
+    }
+
+    protected override async void OnInitialized()
+    {
+        //await LoadInitialData();
+        //StartTimer();
+    }
+
+    public async Task LoadInitialData()
+    {
+        try
+        {
+            await connectSignalR();
+            StartTimer();
+            listtslotscheddto = new List<TimeslotsSchedDTO>();
+
+            var resptslots = await _qservice.QGetScheduledExam(Department, Convert.ToDateTime(dtschedule));
+            if (resptslots != null)
+            {
+                listtslotscheddto = resptslots;
+                if (listtslotscheddto.Count > 0)
+                {
+                    listtslotscheddto.ForEach(x =>
+                    {
+                        if (x.que_stat == ConstantValue.STAT_DONE)
+                        {
+                            x.css_style = ConstantValue.BG_DONE + " font-size: 11px; !important";
+                        }
+                        else if (x.que_stat == ConstantValue.STAT_SERVE)
+                        {
+                            x.css_style = ConstantValue.BG_SERVING + " font-size: 11px; !important";
+                            x.stat_fulldesc = "Done";
+                        }
+                        else if (x.que_stat == ConstantValue.STAT_CALL)
+                        {
+                            x.css_style = ConstantValue.BG_CALL + " font-size: 11px; !important";
+                            x.stat_fulldesc = "Serve";
+                        }
+                        else
+                        {
+                            x.css_style = ConstantValue.BG_QUEUE + " font-size: 11px; !important";
+                            x.stat_fulldesc = "Call";
+                        }
+                    });
+                }
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    public async Task OnDateScheduleChangeFinal(DateTime? dtsc)
+    {
+        try
+        {
+            dtschedule = dtsc;
+            await LoadInitialData();
+            StateHasChanged();
+        }
+        catch(Exception ex)
+        {
+
+        }
+    }
+
+    private async void OnTimedEvent(Object source, ElapsedEventArgs e)
+    {
+        try
+        {
+            // DateTime currenttime = e.SignalTime;
+
+            // foreach (CheckinDTO chkdtoclock in chkinlistdto.listcheckindto.FindAll(x => x.called_user == null))
+            // {
+            //     chkdtoclock.waitingtime = $"{currenttime.Subtract(Convert.ToDateTime(chkdtoclock.date_created)).ToString(@"hh\:mm\:ss")}";
+            // }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    void StartTimer()
+    {
+        //startTime = startTime;
+        timer = new Timer(700);
+        timer.Elapsed += OnTimedEvent;
+        timer.AutoReset = true;
+        timer.Enabled = true;
+    }
+
+
+
+    public async Task connectSignalR()
+    {
+        try
+        {
+            hubConnection = new HubConnectionBuilder().WithUrl(_signalrclient.BaseAddress).WithAutomaticReconnect().Build();
+
+            hubConnection.On<string>("ReceiveQTicketPerDept", (transtype) =>
+            {
+                CallUpdatesQueListALL(transtype);
+            });
+
+            await hubConnection.StartAsync();
+            await hubConnection.InvokeAsync("AddToQueGroup", Department);
+            if (hubConnection.State == HubConnectionState.Connected)
+            {
+                Console.WriteLine("Connected : " + Department);
+                signalRstatus = "Connected";
+            }
+            else
+            {
+                Console.WriteLine("Disconnected");
+                signalRstatus = "Disconnected";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Disconnected : " + ex.ToString());
+            signalRstatus = "Disconnected";
+        }
+    }
+
+    private void CallUpdatesQueListALL(string transtype)
+    {
+        Task.Run(async () =>
+        {
+            await LoadUpdatesRequestHeaderALL(transtype);
+        });
+    }
+
+    protected async Task LoadUpdatesRequestHeaderALL(string transtype)
+    {
+        try
+        {
+            await LoadInitialData();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    protected async Task OnClickCall(CheckinDTO chkdto)
+    {
+        try
+        {
+            _processing = true;
+
+            chkdto.counter = counter_name;
+            if (chkdto.req_stat == null || chkdto.req_stat == ConstantValue.STAT_QUEUE)
+            {
+                chkdto.called_user = user_created;
+                chkdto.called_datetime = DateTime.Now;
+            }
+            else if (chkdto.req_stat == ConstantValue.STAT_CALL)
+            {
+                chkdto.served_user = user_created;
+                chkdto.served_date = DateTime.Now;
+            }
+            else if (chkdto.req_stat == ConstantValue.STAT_SERVE)
+            {
+                chkdto.done_user = user_created;
+                chkdto.done_date = DateTime.Now;
+            }
+
+
+
+            var resp = await _qservice.QCallCheckinExams(chkdto);
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+        finally
+        {
+            _processing = false;
+            StateHasChanged();
+        }
+    }
+
+    public async Task OnClickCheckIn()
+    {
+        try
+        {
+
+            var parameters = new DialogParameters { ["param1"] = "" };
+            var options = new DialogOptions { MaxWidth = MaxWidth.ExtraExtraLarge, FullWidth = true, BackgroundClass = "my-custom-class" };
+            var dialogassignment = DialogService.Show<DialogCheckin>("Check-In", parameters, options);
+            var results = await dialogassignment.Result;
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    public async Task OnClickTimeslot()
+    {
+        try
+        {
+            TimeslotsSchedDTO tslotdto = new TimeslotsSchedDTO();
+
+            if (Department == ConstantValue.GRP_MRI)
+            {
+                tslotdto.QueDept = ConstantValue.GRP_MRI;
+                tslotdto.location = ConstantValue.LOC_RAD;
+
+            }
+            tslotdto.transtype = "";
+            tslotdto.printque_num = 0;
+            tslotdto.sched_date_created = DateTime.Now;
+            tslotdto.sched_user_created = user_created;
+            tslotdto.oss_id = 0;
+            tslotdto.timeslotid = 0;
+            tslotdto.exam_code = "";
+
+            var parameters = new DialogParameters { ["paramdept"] = Department, ["eventtype"] = "ADD", ["tslot"] = tslotdto };
+            var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, BackgroundClass = "my-custom-class" };
+            var dialogtimeslot = DialogService.Show<DialogTimeslot>("Schedule", parameters, options);
+            var results = await dialogtimeslot.Result;
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    public async Task OnClickGetTimeslot(TimeslotsSchedDTO tslotdto)
+    {
+        try
+        {
+            _processing = true;
+            tslotdto.oss_id = chkdto.oss_id;
+            tslotdto.fullname = chkdto.fullname;
+
+            if(tslotdto.dt_start.Date == DateTime.Now.Date)
+            {
+                tslotdto.sub_id = chkdto.sub_id;
+                tslotdto.transtype = chkdto.transtype;
+                tslotdto.printque_num = chkdto.printque_num;
+                tslotdto.exam_code = chkdtoexamsdto.exam_code;
+                tslotdto.request_no = chkdtoexamsdto.request_no;
+                tslotdto.exam_no = chkdtoexamsdto.exam_no;
+                tslotdto.que_stat = ConstantValue.STAT_QUEUE;
+                tslotdto.user_created = user_created;
+                tslotdto.date_created = DateTime.Now;
+
+                var resptimeslot = await _qservice.QManageTimeslot(tslotdto);
+                if (resptimeslot != null)
+                {
+                    Snackbarz.Add("Transaction succesfully executed! ", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+
+                }
+                
+                //tslot.dt_start = Convert.ToDateTime(dtstart);
+                //tslot.dt_end = Convert.ToDateTime(dtend);
+
+
+                
+                //ENROLL THE SLOT TRY TO CONNECT TO THE API
+            }
+        }
+        catch(Exception ex)
+        {
+
+        }
+        finally
+        {
+            _processing = false;
+            StateHasChanged();
+        }
+    }
+}

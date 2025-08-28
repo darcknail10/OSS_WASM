@@ -1,0 +1,102 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="25" Style="background-color:#275228">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        <MudText Typo="Typo.h5" Class="mudblazor-appbar-brand-text">OSS</MudText>
+        <MudSpacer />
+
+        @if (user_created == null || user_created == "")
+        {
+
+        }
+        else
+        {
+            <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+                <ActivatorContent>
+                    @if (imagePngDataURL == null || imagePngDataURL == "")
+                    {
+                        @*<MudAvatar @ondblclick="DoubleClickProfilePic" Color="Color.Success" Variant="Variant.Outlined">@username.First().ToString()</MudAvatar>*@
+
+                        <MudStack Row="true">
+                            <MudAvatar Image="images/blankimages.jpg" />
+                            <MudText Class="mt-2" Typo="Typo.body1">@user_created</MudText>
+                        </MudStack>
+                    }
+                    else
+                    {
+                        @*<MudAvatar Image="@imagePngDataURL" />*@
+                        <MudStack Row="true">
+                            <MudAvatar Image="@imagePngDataURL" />
+                            <MudText Class="mt-2" Typo="Typo.body1">@user_created</MudText>
+                        </MudStack>
+                    }
+
+                </ActivatorContent>
+                <ChildContent>
+                    <div class="px-2">
+                        <MudCard>
+                            <MudCardHeader>
+                                <CardHeaderAvatar>
+                                    @if (imagePngDataURL == "")
+                                    {
+                                        <MudAvatar Image="images/blankimages.jpg" Size="Size.Medium" />
+                                    }
+                                    else
+                                    {
+                                        <MudAvatar Image="@imagePngDataURL" Size="Size.Medium" />
+                                    }
+                                </CardHeaderAvatar>
+                                <CardHeaderContent>
+                                    <MudText Typo="Typo.body2">"ADMIN DALER"</MudText>
+                                    @*<MudText Typo="Typo.caption">@userrec.user_dept</MudText>*@
+                                </CardHeaderContent>
+                            </MudCardHeader>
+                            <MudCardContent>
+                                <MudText Align="Align.Center" Typo="Typo.body2">Version : 1.0</MudText>
+                            </MudCardContent>
+                        </MudCard>
+                    </div>
+
+                    <br />
+                    <MudMenuItem OnClick="OnClickSignOut">
+                        Sign Out
+                    </MudMenuItem>
+                </ChildContent>
+            </MudMenu>
+        }
+    </MudAppBar>
+    <MudDrawer @bind-Open="_drawerOpen" Elevation="1">
+        <MudDrawerHeader Class="d-flex justify-center">
+
+        </MudDrawerHeader>
+        <NavMenu />
+    </MudDrawer>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code
+{
+    bool _drawerOpen = true;
+    string imagePngDataURL = "";
+    string user_created = "";
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    protected async Task OnClickSignOut()
+    {
+        
+    }
+}

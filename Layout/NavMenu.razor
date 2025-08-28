@@ -1,0 +1,19 @@
+﻿<MudNavLink Href="/loginpage" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
+<MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
+<MudNavLink Href="/oss" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">OSS</MudNavLink>
+<MudNavLink Href="/admission" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Admission</MudNavLink>
+<MudNavLink Href="/billing" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Billing</MudNavLink>
+<MudNavLink Href="/diagnostic/LAB" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Bloodtype">Laboratory</MudNavLink>
+<MudNavLink Href="/diagnostic/XRAY" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Bloodtype">Xray</MudNavLink>
+<MudNavLink Href="/scheduled/MRI" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Radar">MRI</MudNavLink>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+}

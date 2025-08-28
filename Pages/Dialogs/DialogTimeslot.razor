@@ -1,0 +1,141 @@
+﻿@using HOSP_OSS_WASM.Constants
+@using HOSP_OSS_WASM.DTO
+@using HOSP_OSS_WASM.Services
+@inject IQueService _qservice
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid Class="mt-2" Justify="Justify.Center">
+            <MudItem xs="12" sm="12" md="12">
+                @* <MudCard Elevation="25" Class="rounded-lg pb-6">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudStack Spacing="0">
+                                <MudTextField Style="font-size: 13px; !important" T="DateTime?" @bind-Value="dtstart" Format="s" Label="Start Date and Time" InputType="InputType.DateTimeLocal" />
+                                <br />
+                                <MudTextField Style="font-size: 13px; !important" T="DateTime?" @bind-Value="dtend" Format="s" Label="End Date and Time" InputType="InputType.DateTimeLocal" />
+                                
+                                <br />
+                                <MudButton Variant="Variant.Filled" Size="Size.Medium"><strong>SAVE</strong></MudButton>
+                            </MudStack>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                </MudCard> *@
+                <MudTextField Style="font-size: 13px; !important" T="DateTime?" @bind-Value="dtstart" Format="s" Label="Start Date and Time" InputType="InputType.DateTimeLocal" />
+            </MudItem>
+            <MudItem xs="12" sm="12" md="12">
+                <MudTextField Style="font-size: 13px; !important" T="DateTime?" @bind-Value="dtend" Format="s" Label="End Date and Time" InputType="InputType.DateTimeLocal" />
+            </MudItem>
+            <br/>
+            <MudItem xs="12" sm="12" md="12">
+                <MudCard>
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            @if(tslot.oss_id == null || tslot.oss_id == 0)
+                            {
+                                <MudText Typo="Typo.body1">---</MudText>
+                                <MudText Typo="Typo.body2">---</MudText>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body1"><b>@tslot.fullname</b></MudText>
+                                <MudText Typo="Typo.body2">@tslot.transtype-@tslot.printque_num.ToString()</MudText>
+                                <MudText Typo="Typo.body2">Date Created : @Convert.ToDateTime(tslot.date_created).ToString("MM/dd/yyyy hh:mm tt")</MudText>
+                            }
+
+                        </CardHeaderContent>
+                        <CardHeaderActions>
+                            @if (tslot.oss_id == null || tslot.oss_id == 0)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Default" />
+                            }
+                            else
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" />
+                            }
+                            
+                        </CardHeaderActions>
+                    </MudCardHeader>
+                </MudCard>
+            </MudItem>
+            <MudItem xs="12" sm="12" md="12">
+                <MudButton OnClick="OnClickInsert" Color="Color.Primary" FullWidth="true" Variant="Variant.Filled" Size="Size.Medium"><strong>SAVE</strong></MudButton>
+            </MudItem>
+            <br />
+            <br />
+        </MudGrid>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter] public string paramdept { get; set; }
+    [Parameter] public string eventtype { get; set; }
+    [Parameter] public TimeslotsSchedDTO tslot { get; set; }
+
+    DateTime? dtstart = new DateTime();
+    DateTime? dtend = new DateTime();
+
+    [Inject] ISnackbar Snackbarz { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            dtstart = DateTime.Now.AddMinutes(10);
+            //dtstart = DateTime.Now;
+            dtend = Convert.ToDateTime(dtstart).AddMinutes(40);
+
+            tslot.QueDept = paramdept;
+            tslot.transtype = "";
+
+            if (eventtype == "ADD")
+            {
+                //string datestring = Convert.ToDateTime(dtschedule).ToString("yyyy-MM-dd") + " 07:00:42.537";
+                dtstart = DateTime.Now.AddMinutes(10);
+                //dtstart = DateTime.Now;
+                dtend = Convert.ToDateTime(dtstart).AddMinutes(40);
+
+
+            }
+            else if (eventtype == "EDIT")
+            {
+                dtstart = tslot.dt_start;
+                dtend = tslot.dt_end;
+                //appid = dtotimeslot.appid.ToString();
+                //agenda = dtotimeslot.agenda;
+
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    protected async Task OnClickInsert()
+    {
+        try
+        {
+            tslot.dt_start = Convert.ToDateTime(dtstart);
+            tslot.dt_end = Convert.ToDateTime(dtend);
+            var resptimeslot = await _qservice.QManageTimeslot(tslot);
+            if(resptimeslot != null)
+            {
+                Snackbarz.Add("Transaction succesfully executed! ", Severity.Success);
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                
+            }
+        }
+        catch(Exception ex)
+        {
+            
+        }
+    }
+}
